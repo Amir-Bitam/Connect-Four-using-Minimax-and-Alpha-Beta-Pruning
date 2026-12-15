@@ -1,54 +1,64 @@
-from config import ROWS, COLS, EMPTY, WIN_LENGTH, COLUMN_ORDER
+from config import ROWS, COLS, COLUMN_ORDER
 import heuristics
 
 
 class ConnectFourBoard:
 
-    # ------------------------------------------------------------------
-    # MEMBRE 1
-    # ------------------------------------------------------------------
     def __init__(self):
-        # self.board : matrice ROWS x COLS remplie de EMPTY (0).
-        # Construire avec deux boucles for + append (pas [[0] * COLS] * ROWS :
-        # toutes les lignes seraient la meme liste en memoire).
-        raise NotImplementedError
+        # matrice 6x7, all cases a 0
+        self.board = [[0] * COLS for _ in range(ROWS)]
+
+    # fct that returns the pos of the lowest case vide in this specific col 
+    def lowestEmptyRow(self, col):
+        for row in range(ROWS - 1, -1, -1):  # start from bottom (5, 4, 3 ... , 0)
+            if self.board[row][col] == 0: #if case empty, return its row
+                return row
+        return -1 # return -1 if col is full
 
     def getPossibleMoves(self):
-        # Retourne la liste des coups possibles : un tuple (row, col) par colonne
-        # NON pleine = (ligne vide la plus basse de la colonne, colonne).
-        # Parcourir les colonnes dans l'ordre de COLUMN_ORDER (centre d'abord) !
-        # Colonne pleine <=> board[0][col] != EMPTY.
-        # Plateau vide -> [(5, 3), (5, 2), (5, 4), (5, 1), (5, 5), (5, 0), (5, 6)]
-        raise NotImplementedError
+        moves = []
+        for col in COLUMN_ORDER:
+            row = self.lowestEmptyRow(col) #recuperer la cas evide in this col
+            if row != -1: # if it exists, add the move
+                moves.append((row, col))
+        return moves
 
     def makeMove(self, row, col, piece):
-        # Pose le pion 'piece' (1 ou 2) en (row, col). Pas de verification :
-        # l'appelant utilise un coup de getPossibleMoves().
-        raise NotImplementedError
+        self.board[row][col] = piece
 
     def undoMove(self, row, col):
-        # Annule makeMove : remet la case (row, col) a EMPTY.
-        # (Methode en plus du sujet : le minimax joue un coup, explore, puis
-        # l'annule. Beaucoup plus rapide que de copier tout le plateau.)
-        raise NotImplementedError
+        self.board[row][col] = 0
 
-    def win(self, piece):
-        # True si 'piece' a 4 pions alignes : horizontal, vertical, diagonale
-        # ou anti-diagonale. Pour chaque case de depart (row, col) et chaque
-        # direction (0,1) (1,0) (1,1) (1,-1), tester si les 4 cases
-        # (row + k*dr, col + k*dc), k = 0..3, sont dans le plateau ET valent piece.
-        raise NotImplementedError
-
+    #check if la ligne at the top is full 
     def isFull(self):
-        # True si plus aucune colonne n'est jouable (ligne du haut pleine).
-        raise NotImplementedError
+        return len(self.getPossibleMoves()) == 0
 
+    # Check if il exist 4 pieces in a line
+    def fourInLine(self, row, col, dRow, dCol, piece):
+        endRow = row + 3 * dRow
+        endCol = col + 3 * dCol
+        if endRow < 0 or endRow >= ROWS or endCol < 0 or endCol >= COLS:
+            return False  # we are out of the board
+        for k in range(4):
+            if self.board[row + k * dRow][col + k * dCol] != piece:
+                return False
+        return True
+
+    #if theres 4 pieces in a row, true
+    def win(self, piece):
+        #  all directions : horizontal, vertical, diagonale, anti-diagonale
+        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+        for row in range(ROWS):
+            for col in range(COLS):
+                for dRow, dCol in directions:
+                    if self.fourInLine(row, col, dRow, dCol, piece):
+                        return True
+        return False
+
+    #game over if one wins or a tie
     def gameOver(self):
-        # True si le joueur 1 a gagne, ou le joueur 2 a gagne, ou le plateau est plein (nul).
-        raise NotImplementedError
+        return self.win(1) or self.win(2) or self.isFull()
 
+   # call fct evalutae from heuristics to evaluate a specific heuristic
     def heuristicEval(self, piece, heuristic="H2"):
-        # Evalue la position du point de vue de 'piece' (plus grand = meilleur
-        # pour piece) avec l'heuristique "H1", "H2" ou "H3" (code du membre 2) :
-        #     return heuristics.evaluate(self, piece, heuristic)
-        raise NotImplementedError
+      return heuristics.evaluate(self, piece, heuristic)
