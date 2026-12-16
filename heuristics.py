@@ -1,14 +1,5 @@
 from config import ROWS, COLS, EMPTY
 
-# ----------------------------------------------------------------------
-# MEMBRE 2
-# ----------------------------------------------------------------------
-# Ce fichier ne depend que de config.py : les fonctions recoivent 'board'
-# (un ConnectFourBoard) et n'utilisent QUE la matrice board.board.
-# Elles retournent un entier, du point de vue de 'piece' : plus grand = meilleur
-# pour 'piece'. L'adversaire est (3 - piece).
-
-# Poids de H1 : nombre de lignes de 4 qui passent par chaque case.
 WEIGHTS = [
     [3, 4, 5, 7, 5, 4, 3],
     [4, 6, 8, 10, 8, 6, 4],
@@ -20,50 +11,154 @@ WEIGHTS = [
 
 
 def makeWindows():
-    # Retourne la liste des 69 "fenetres" : chaque fenetre = liste de 4 tuples (row, col)
-    # alignes. 24 horizontales + 21 verticales + 12 diagonales + 12 anti-diagonales.
-    # Pour chaque case de depart et chaque direction (0,1) (1,0) (1,1) (1,-1),
-    # garder la fenetre si sa 4e case est dans le plateau.
-    raise NotImplementedError
+    windows = []
+    for row in range(ROWS):
+        for col in range(COLS - 3):
+            window = [
+                (row, col),
+                (row, col + 1),
+                (row, col + 2),
+                (row, col + 3)
+            ]
+            windows.append(window) #les wesmou horizontale
 
+    for row in range(ROWS - 3):
+        for col in range(COLS):
+            window = [
+                (row, col),
+                (row + 1, col),
+                (row + 2, col),
+                (row + 3, col)
+            ]
+            windows.append(window) #les wesmou verticale 
 
-# Doit etre calculee UNE SEULE FOIS au chargement du fichier (pas a chaque
-# evaluation). Une fois makeWindows ecrite, remplacer la ligne ci-dessous par :
-#     WINDOWS = makeWindows()
-# (en attendant, le fichier peut etre importe par les autres membres)
-WINDOWS = []
+    for row in range(ROWS - 3):
+        for col in range(COLS - 3):
+            window = [
+                (row, col),
+                (row + 1, col + 1),
+                (row + 2, col + 2),
+                (row + 3, col + 3)
+            ]
+            windows.append(window) # les wesmou descendante
+
+    for row in range(ROWS - 3):
+        for col in range(3, COLS):
+            window = [
+                (row, col),
+                (row + 1, col - 1),
+                (row + 2, col - 2),
+                (row + 3, col - 3)
+            ]
+            windows.append(window) # les wesmou ascendante ( fly high ( i have a fever ))
+
+    return windows
+
+WINDOWS = makeWindows()
+
 
 
 def h1(board, piece):
-    # H1 : poids des cases.
-    # score = somme des WEIGHTS de mes pions - somme des WEIGHTS des pions adverses.
-    raise NotImplementedError
+    score = 0
+    for row in range(ROWS):
+        for col in range(COLS):
+            cell = board.board[row][col]
+            if cell == piece:
+                score += WEIGHTS[row][col]
 
+            elif cell == 3 - piece:
+                score -= WEIGHTS[row][col]
+
+    return score
+    
 
 def h2(board, piece):
-    # H2 : fenetres de 4 cases. Pour chacune des 69 fenetres, compter mes pions
-    # (own), les pions adverses (opp) et les cases vides (emp) :
-    #     own == 4                 : +100
-    #     own == 3 et emp == 1     : +5
-    #     own == 2 et emp == 2     : +2
-    #     opp == 3 et emp == 1     : -4
-    # (une fenetre qui contient des pions des deux joueurs ne rapporte rien)
-    raise NotImplementedError
+    score = 0
+
+    for window in WINDOWS:
+        own = 0
+        opp = 0
+        emp = 0
+
+        for row, col in window:
+            cell = board.board[row][col]
+
+            if cell == piece:
+                own += 1
+            elif cell == 3 - piece:
+                opp += 1
+            else:
+                emp += 1
+
+        
+        if own == 4:
+            score += 100
+        elif own == 3 and emp == 1:
+            score += 5
+        elif own == 2 and emp == 2:
+            score += 2
+        elif opp == 3 and emp == 1:
+            score -= 4
+
+    return score
+
 
 
 def h3(board, piece):
-    # H3 : comme H2, mais attentive aux menaces JOUABLES + colonne centrale.
-    # Une case vide est "jouable" si elle est sur la ligne du bas (row == ROWS - 1)
-    # ou si la case juste en dessous (row + 1) est deja occupee.
-    #     own == 4                 : +100
-    #     own == 3 et emp == 1     : +10 si la case vide est jouable, sinon +5
-    #     own == 2 et emp == 2     : +2
-    #     opp == 3 et emp == 1     : -9 si la case vide est jouable, sinon -4
-    # Bonus colonne centrale (col 3) : +3 par pion à moi, -3 par pion adverse.
-    raise NotImplementedError
+    score = 0
+    for window in WINDOWS:
+        own = 0
+        opp = 0
+        emp = 0
+        playable = False
+
+        for row, col in window:
+            cell = board.board[row][col]  #am sorry i if i struggle to explain this i did not sleep T_T
+
+            if cell == piece:
+                own += 1
+            elif cell == 3 - piece:
+                opp += 1
+            else:
+                emp += 1
+
+                if row == ROWS - 1 or board.board[row + 1][col] != EMPTY:
+                    playable = True
+
+        if own == 4:
+            score += 100
+
+        elif own == 3 and emp == 1:
+            if playable:
+                score += 10
+            else:
+                score += 5
+
+        elif own == 2 and emp == 2:
+                score += 2
+
+        elif opp == 3 and emp == 1:
+            if playable:
+                score -= 9
+            else:
+                score -= 4
+
+    for row in range(ROWS):
+        if board.board[row][3] == piece:
+            score += 3
+        elif board.board[row][3] == 3 - piece:
+            score -= 3
+
+    return score
 
 
 def evaluate(board, piece, name):
-    # Aiguillage utilise par ConnectFourBoard.heuristicEval :
-    # "H1" -> h1, "H2" -> h2, "H3" -> h3 (sinon, h2 par defaut).
-    raise NotImplementedError
+    if name == "H1":
+        return h1(board, piece)
+    elif name == "H2":
+        return h2(board, piece)
+    elif name == "H3":
+        return h3(board, piece)
+    else:
+        return h2(board, piece)
+
